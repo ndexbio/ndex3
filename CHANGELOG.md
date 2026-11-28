@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-11-28
+
 ### Added
 
 - Legacy NDEx2 group links (`#/group/{uuid}`) now redirect to the folder view.
@@ -57,3 +59,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with 204 and a dedicated `ndex3_metrics.log`. The SPA catch-all rewrite is
   unchanged.
 
+[Unreleased]: https://github.com/ndexbio/ndex3/compare/v3.0.2...HEAD
+[3.0.2]: https://github.com/ndexbio/ndex3/releases/tag/v3.0.2
