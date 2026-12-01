@@ -10,11 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The "Email Notifications", "Network Updates" and "Collaboration Requests"
+  switches on the Settings page. They never controlled any email from the
+  server ([#72](https://github.com/ndexbio/ndex3/issues/72)).
+
 ### Fixed
 
-- Settings now saves the preference for monthly usage-statistics emails. The
-  unrelated notification switches, which did not control server emails, have
-  been removed ([#72](https://github.com/ndexbio/ndex3/issues/72)).
+- Settings now saves whether you receive the monthly usage-statistics email.
+  This is the same preference the NDEx2 web app used, so existing opt-outs
+  carry over ([#72](https://github.com/ndexbio/ndex3/issues/72)).
+- Editing your profile no longer turns the monthly usage-statistics email back
+  on after you have opted out.
 
 ## [3.0.2] - 2026-11-28
 
