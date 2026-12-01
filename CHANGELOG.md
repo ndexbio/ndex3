@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Settings now saves the preference for monthly usage-statistics emails. The
+  unrelated notification switches, which did not control server emails, have
+  been removed ([#72](https://github.com/ndexbio/ndex3/issues/72)).
+
 ## [3.0.2] - 2026-11-28
 
 ### Added

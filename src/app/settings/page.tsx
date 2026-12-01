@@ -19,6 +19,11 @@ import { useConfig } from '@/lib/contexts/ConfigContext'
 import { getNdexClient } from '@/lib/api/ndex-client-manager'
 import { useToast } from '@/lib/contexts/ToastContext'
 import { Pencil, KeyRound, Trash2 } from 'lucide-react'
+import type { NDExUser } from '@js4cytoscape/ndex-client'
+
+type UserWithProperties = NDExUser & {
+  properties?: Record<string, unknown> | null
+}
 
 export default function SettingsPage() {
   const { isAuthenticated, token, user, isInitializing, refreshUser, logout } = useAuth()
@@ -26,9 +31,13 @@ export default function SettingsPage() {
   const { addToast } = useToast()
   const router = useRouter()
 
-  const [emailNotifications, setEmailNotifications] = useState(true)
-  const [networkUpdates, setNetworkUpdates] = useState(true)
-  const [collaborationRequests, setCollaborationRequests] = useState(true)
+  const [emailUsageStats, setEmailUsageStats] = useState(true)
+  const [isSavingSettings, setIsSavingSettings] = useState(false)
+
+  const savedEmailUsageStats = (user as UserWithProperties | null)?.properties?.emailUsageStats
+  useEffect(() => {
+    setEmailUsageStats(savedEmailUsageStats !== false)
+  }, [user?.externalId, savedEmailUsageStats])
 
   // Edit profile dialog state
   const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -106,9 +115,9 @@ export default function SettingsPage() {
     setIsSaving(true)
     try {
       const ndexClient = getNdexClient(config.ndexBaseUrl, token)
+      const currentUser = await ndexClient.user.getCurrentUser()
       await ndexClient.user.updateCurrentUser({
-        externalId: user.externalId,
-        userName: user.userName,
+        ...currentUser,
         firstName: editForm.firstName,
         lastName: editForm.lastName,
         emailAddress: editForm.emailAddress,
@@ -136,6 +145,37 @@ export default function SettingsPage() {
       })
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleSaveSettings = async () => {
+    if (!user?.externalId) return
+
+    setIsSavingSettings(true)
+    try {
+      const ndexClient = getNdexClient(config.ndexBaseUrl, token)
+      const currentUser = await ndexClient.user.getCurrentUser() as UserWithProperties
+      await ndexClient.user.updateCurrentUser({
+        ...currentUser,
+        properties: { ...currentUser.properties, emailUsageStats },
+      } as UserWithProperties)
+      await refreshUser()
+      addToast({
+        title: 'Settings updated',
+        description: 'Your notification preference has been saved successfully',
+        type: 'success',
+        duration: 3000,
+      })
+    } catch (error: unknown) {
+      console.error('Error updating settings:', error)
+      addToast({
+        title: 'Update failed',
+        description: error instanceof Error ? error.message : 'Failed to update settings',
+        type: 'error',
+        duration: 4000,
+      })
+    } finally {
+      setIsSavingSettings(false)
     }
   }
 
@@ -264,35 +304,22 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
                 <Switch
-                  id="email-notifications"
-                  checked={emailNotifications}
-                  onCheckedChange={setEmailNotifications}
+                  id="email-usage-stats"
+                  checked={emailUsageStats}
+                  onCheckedChange={setEmailUsageStats}
+                  disabled={!user?.externalId || isSavingSettings}
                 />
-                <Label htmlFor="email-notifications">Email Notifications</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="network-updates"
-                  checked={networkUpdates}
-                  onCheckedChange={setNetworkUpdates}
-                />
-                <Label htmlFor="network-updates">Network Updates</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="collaboration-requests"
-                  checked={collaborationRequests}
-                  onCheckedChange={setCollaborationRequests}
-                />
-                <Label htmlFor="collaboration-requests">
-                  Collaboration Requests
+                <Label htmlFor="email-usage-stats">
+                  Send me monthly usage statistics by email
                 </Label>
               </div>
             </div>
           </div>
 
           <div className="pt-4">
-            <Button className="w-full sm:w-auto">Save Settings</Button>
+            <Button className="w-full sm:w-auto" onClick={handleSaveSettings} disabled={!user?.externalId || isSavingSettings}>
+              {isSavingSettings ? 'Saving...' : 'Save Settings'}
+            </Button>
           </div>
         </CardContent>
       </Card>
