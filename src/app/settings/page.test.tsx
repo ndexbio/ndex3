@@ -123,3 +123,32 @@ it('preserves notification properties when saving a profile', async () => {
     properties: { emailUsageStats: false, other: 'keep' },
   })))
 })
+
+it('disables profile and settings saves while either user update is pending', async () => {
+  const pendingUpdates: Array<() => void> = []
+  mockUpdateCurrentUser.mockImplementation(() => new Promise<void>((resolve) => {
+    pendingUpdates.push(resolve)
+  }))
+
+  render(<SettingsPage />)
+  fireEvent.click(usageSwitch())
+  fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+
+  await waitFor(() => expect(mockUpdateCurrentUser).toHaveBeenCalledTimes(1))
+  expect(screen.getByRole('button', { name: /edit profile/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
+  expect(usageSwitch()).toBeDisabled()
+  pendingUpdates[0]()
+
+  await waitFor(() => expect(screen.getByRole('button', { name: /edit profile/i })).toBeEnabled())
+  fireEvent.click(screen.getByRole('button', { name: /edit profile/i }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(mockUpdateCurrentUser).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Save Settings', hidden: true })).toBeDisabled()
+  expect(screen.getByRole('switch', { name: /monthly usage statistics/i, hidden: true })).toBeDisabled()
+  pendingUpdates[1]()
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Saving...' })).not.toBeInTheDocument())
+})

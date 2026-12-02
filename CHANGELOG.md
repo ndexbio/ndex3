@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carry over ([#72](https://github.com/ndexbio/ndex3/issues/72)).
 - Editing your profile no longer turns the monthly usage-statistics email back
   on after you have opted out.
+- Profile and notification settings saves are serialized to prevent concurrent
+  updates from overwriting one another ([#80](https://github.com/ndexbio/ndex3/pull/80)).
 
 ## [3.0.2] - 2026-11-28
 

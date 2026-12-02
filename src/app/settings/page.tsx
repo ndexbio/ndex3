@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useConfig } from '@/lib/contexts/ConfigContext'
 import { getNdexClient } from '@/lib/api/ndex-client-manager'
 import { useToast } from '@/lib/contexts/ToastContext'
@@ -33,6 +33,8 @@ export default function SettingsPage() {
 
   const [emailUsageStats, setEmailUsageStats] = useState(true)
   const [isSavingSettings, setIsSavingSettings] = useState(false)
+  const [isSavingUser, setIsSavingUser] = useState(false)
+  const isSavingUserRef = useRef(false)
 
   const savedEmailUsageStats = (user as UserWithProperties | null)?.properties?.emailUsageStats
   useEffect(() => {
@@ -110,8 +112,10 @@ export default function SettingsPage() {
   }
 
   const handleSaveProfile = async () => {
-    if (!user?.externalId) return
+    if (!user?.externalId || isSavingUserRef.current) return
 
+    isSavingUserRef.current = true
+    setIsSavingUser(true)
     setIsSaving(true)
     try {
       const ndexClient = getNdexClient(config.ndexBaseUrl, token)
@@ -144,13 +148,17 @@ export default function SettingsPage() {
         duration: 4000,
       })
     } finally {
+      isSavingUserRef.current = false
       setIsSaving(false)
+      setIsSavingUser(false)
     }
   }
 
   const handleSaveSettings = async () => {
-    if (!user?.externalId) return
+    if (!user?.externalId || isSavingUserRef.current) return
 
+    isSavingUserRef.current = true
+    setIsSavingUser(true)
     setIsSavingSettings(true)
     try {
       const ndexClient = getNdexClient(config.ndexBaseUrl, token)
@@ -175,7 +183,9 @@ export default function SettingsPage() {
         duration: 4000,
       })
     } finally {
+      isSavingUserRef.current = false
       setIsSavingSettings(false)
+      setIsSavingUser(false)
     }
   }
 
@@ -265,6 +275,7 @@ export default function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={() => setEditDialogOpen(true)}
+              disabled={isSavingUser}
             >
               <Pencil className="h-4 w-4 mr-2" />
               Edit Profile
@@ -307,7 +318,7 @@ export default function SettingsPage() {
                   id="email-usage-stats"
                   checked={emailUsageStats}
                   onCheckedChange={setEmailUsageStats}
-                  disabled={!user?.externalId || isSavingSettings}
+                  disabled={!user?.externalId || isSavingUser}
                 />
                 <Label htmlFor="email-usage-stats">
                   Send me monthly usage statistics by email
@@ -317,7 +328,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="pt-4">
-            <Button className="w-full sm:w-auto" onClick={handleSaveSettings} disabled={!user?.externalId || isSavingSettings}>
+            <Button className="w-full sm:w-auto" onClick={handleSaveSettings} disabled={!user?.externalId || isSavingUser}>
               {isSavingSettings ? 'Saving...' : 'Save Settings'}
             </Button>
           </div>
@@ -442,11 +453,11 @@ export default function SettingsPage() {
             <Button
               variant="outline"
               onClick={() => setEditDialogOpen(false)}
-              disabled={isSaving}
+              disabled={isSavingUser}
             >
               Cancel
             </Button>
-            <Button onClick={handleSaveProfile} disabled={isSaving}>
+            <Button onClick={handleSaveProfile} disabled={isSavingUser}>
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
           </DialogFooter>
