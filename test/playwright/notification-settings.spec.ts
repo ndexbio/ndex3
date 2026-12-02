@@ -28,7 +28,7 @@ test('saves the monthly usage email preference across reloads', async ({ page })
   await expect(usageEmails).toBeChecked()
   await usageEmails.click()
   await page.getByRole('button', { name: 'Save Settings' }).click()
-  await expect(page.getByText('Settings updated')).toBeVisible()
+  await expect(page.getByText('Settings updated', { exact: true })).toBeVisible()
   expect(user.properties).toEqual({ emailUsageStats: false, anotherSetting: 'preserved' })
 
   await page.reload()
