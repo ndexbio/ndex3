@@ -27,6 +27,8 @@ async function openAnswer(page: Page, question: string) {
 
 test('no FAQ answer links to home.ndexbio.org', async ({ page }) => {
   await page.goto('/faq/')
+  // allTextContents() does not wait, so wait for the page to render first.
+  await expect(page.getByRole('heading', { level: 1, name: 'Frequently Asked Questions' })).toBeVisible()
 
   const questions = await page.locator('main').getByRole('button').allTextContents()
   expect(questions).toEqual(expect.arrayContaining(GUIDES.map((g) => g.question)))

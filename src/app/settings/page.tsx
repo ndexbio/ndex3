@@ -14,11 +14,16 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useConfig } from '@/lib/contexts/ConfigContext'
 import { getNdexClient } from '@/lib/api/ndex-client-manager'
 import { useToast } from '@/lib/contexts/ToastContext'
 import { Pencil, KeyRound, Trash2 } from 'lucide-react'
+import type { NDExUser } from '@js4cytoscape/ndex-client'
+
+type UserWithProperties = NDExUser & {
+  properties?: Record<string, unknown> | null
+}
 
 export default function SettingsPage() {
   const { isAuthenticated, token, user, isInitializing, refreshUser, logout } = useAuth()
@@ -26,9 +31,15 @@ export default function SettingsPage() {
   const { addToast } = useToast()
   const router = useRouter()
 
-  const [emailNotifications, setEmailNotifications] = useState(true)
-  const [networkUpdates, setNetworkUpdates] = useState(true)
-  const [collaborationRequests, setCollaborationRequests] = useState(true)
+  const [emailUsageStats, setEmailUsageStats] = useState(true)
+  const [isSavingSettings, setIsSavingSettings] = useState(false)
+  const [isSavingUser, setIsSavingUser] = useState(false)
+  const isSavingUserRef = useRef(false)
+
+  const savedEmailUsageStats = (user as UserWithProperties | null)?.properties?.emailUsageStats
+  useEffect(() => {
+    setEmailUsageStats(savedEmailUsageStats !== false)
+  }, [user?.externalId, savedEmailUsageStats])
 
   // Edit profile dialog state
   const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -101,14 +112,16 @@ export default function SettingsPage() {
   }
 
   const handleSaveProfile = async () => {
-    if (!user?.externalId) return
+    if (!user?.externalId || isSavingUserRef.current) return
 
+    isSavingUserRef.current = true
+    setIsSavingUser(true)
     setIsSaving(true)
     try {
       const ndexClient = getNdexClient(config.ndexBaseUrl, token)
+      const currentUser = await ndexClient.user.getCurrentUser()
       await ndexClient.user.updateCurrentUser({
-        externalId: user.externalId,
-        userName: user.userName,
+        ...currentUser,
         firstName: editForm.firstName,
         lastName: editForm.lastName,
         emailAddress: editForm.emailAddress,
@@ -135,7 +148,44 @@ export default function SettingsPage() {
         duration: 4000,
       })
     } finally {
+      isSavingUserRef.current = false
       setIsSaving(false)
+      setIsSavingUser(false)
+    }
+  }
+
+  const handleSaveSettings = async () => {
+    if (!user?.externalId || isSavingUserRef.current) return
+
+    isSavingUserRef.current = true
+    setIsSavingUser(true)
+    setIsSavingSettings(true)
+    try {
+      const ndexClient = getNdexClient(config.ndexBaseUrl, token)
+      const currentUser = await ndexClient.user.getCurrentUser() as UserWithProperties
+      await ndexClient.user.updateCurrentUser({
+        ...currentUser,
+        properties: { ...currentUser.properties, emailUsageStats },
+      } as UserWithProperties)
+      await refreshUser()
+      addToast({
+        title: 'Settings updated',
+        description: 'Your notification preference has been saved successfully',
+        type: 'success',
+        duration: 3000,
+      })
+    } catch (error: unknown) {
+      console.error('Error updating settings:', error)
+      addToast({
+        title: 'Update failed',
+        description: error instanceof Error ? error.message : 'Failed to update settings',
+        type: 'error',
+        duration: 4000,
+      })
+    } finally {
+      isSavingUserRef.current = false
+      setIsSavingSettings(false)
+      setIsSavingUser(false)
     }
   }
 
@@ -225,6 +275,7 @@ export default function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={() => setEditDialogOpen(true)}
+              disabled={isSavingUser}
             >
               <Pencil className="h-4 w-4 mr-2" />
               Edit Profile
@@ -264,35 +315,22 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
                 <Switch
-                  id="email-notifications"
-                  checked={emailNotifications}
-                  onCheckedChange={setEmailNotifications}
+                  id="email-usage-stats"
+                  checked={emailUsageStats}
+                  onCheckedChange={setEmailUsageStats}
+                  disabled={!user?.externalId || isSavingUser}
                 />
-                <Label htmlFor="email-notifications">Email Notifications</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="network-updates"
-                  checked={networkUpdates}
-                  onCheckedChange={setNetworkUpdates}
-                />
-                <Label htmlFor="network-updates">Network Updates</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="collaboration-requests"
-                  checked={collaborationRequests}
-                  onCheckedChange={setCollaborationRequests}
-                />
-                <Label htmlFor="collaboration-requests">
-                  Collaboration Requests
+                <Label htmlFor="email-usage-stats">
+                  Send me monthly usage statistics by email
                 </Label>
               </div>
             </div>
           </div>
 
           <div className="pt-4">
-            <Button className="w-full sm:w-auto">Save Settings</Button>
+            <Button className="w-full sm:w-auto" onClick={handleSaveSettings} disabled={!user?.externalId || isSavingUser}>
+              {isSavingSettings ? 'Saving...' : 'Save Settings'}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -415,11 +453,11 @@ export default function SettingsPage() {
             <Button
               variant="outline"
               onClick={() => setEditDialogOpen(false)}
-              disabled={isSaving}
+              disabled={isSavingUser}
             >
               Cancel
             </Button>
-            <Button onClick={handleSaveProfile} disabled={isSaving}>
+            <Button onClick={handleSaveProfile} disabled={isSavingUser}>
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
           </DialogFooter>
