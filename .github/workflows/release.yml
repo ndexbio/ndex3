@@ -21,6 +21,9 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
           # Full history brings the tags, so the footer shows the release's tag.
           fetch-depth: 0
+          # npm ci runs install scripts; the write token stays out of .git/config.
+          # The upload step takes it from GH_TOKEN.
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:

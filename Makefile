@@ -12,4 +12,4 @@ build:
 
 # ./out packed as <ndexBaseUrl>_webapp.tar.gz, named for the server it targets.
 dist: build
-	tar czf "$$(node -p "JSON.parse(require('fs').readFileSync('public/config.json', 'utf8')).ndexBaseUrl")_webapp.tar.gz" -C out .
+	node scripts/pack-dist.js

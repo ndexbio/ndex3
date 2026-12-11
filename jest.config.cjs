@@ -19,6 +19,15 @@ module.exports = {
         esModuleInterop: true,
       },
     }],
+    // The modules under scripts/lib/ are ES modules in plain JavaScript, so the
+    // build runs them with Node alone. Compiled the same way, tests import them.
+    '^.+/scripts/lib/.+\\.js$': ['ts-jest', {
+      tsconfig: {
+        allowJs: true,
+        module: 'commonjs',
+        esModuleInterop: true,
+      },
+    }],
   },
   // @js4cytoscape/ndex-client ships ESM; allow it to be transformed instead of
   // ignored as a node_module. (Harmless if the package is already CJS.)

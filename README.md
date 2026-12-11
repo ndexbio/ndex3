@@ -192,11 +192,17 @@ Content is fetched from external JSON files defined in the `uiContent` configura
 settings into `./out`, the expanded distro, so the config you build with is the
 config the server runs.
 
+Build from a git clone. The build reads its version from git, and it stops with
+an error in a folder without git history, such as an unpacked "Source code"
+archive from a GitHub Release.
+
 1. Edit `public/config.json` to match the target server: its `ndexBaseUrl`,
    `keycloakConfig`, `urlBaseName` and the rest.
 2. Run `make dist`. It runs `make build`, which installs the dependencies with
-   `npm ci` and builds the static export into `./out`. Then it packs `./out` as
-   `<ndexBaseUrl>_webapp.tar.gz`, with this command:
+   `npm ci` and builds the static export into `./out`. Then
+   `scripts/pack-dist.js` packs `./out` as `<ndexBaseUrl>_webapp.tar.gz`. It
+   stops with an error when `ndexBaseUrl` is missing or holds more than a host
+   name. It runs this command:
 
    ```bash
    tar czf <ndexBaseUrl>_webapp.tar.gz -C out .

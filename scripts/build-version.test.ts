@@ -1,77 +1,56 @@
 /**
  * @jest-environment node
  */
-import { spawnSync } from 'child_process'
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { createRepo, GIT_ENV, type GitRepo } from './test-utils/git-repo'
+import { buildVersion } from './lib/build-version.js'
 
-// Runs the real script, as a build does: its output is the version.
-const SCRIPT = path.join(__dirname, 'build-version.js')
+type GitAnswer = { ok: boolean; out: string }
 
-let root: string
-let repo: GitRepo
+/** A stand-in for git: answers `describe` and `rev-parse`, and records each call. */
+const fakeGit = (answers: { describe: GitAnswer; revParse: GitAnswer }) => {
+  const calls: string[][] = []
+  const git = (args: string[]): GitAnswer => {
+    calls.push(args)
+    if (args[0] === 'describe') return answers.describe
+    if (args[0] === 'rev-parse') return answers.revParse
+    return { ok: false, out: '' }
+  }
+  return { git, calls }
+}
 
-beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'build-version-'))
-  repo = createRepo(root)
-})
+const NO_TAG: GitAnswer = { ok: false, out: '' }
+const HASH: GitAnswer = { ok: true, out: '3f2a9c1' }
 
-afterEach(() => {
-  fs.rmSync(root, { recursive: true, force: true })
-})
+describe('buildVersion', () => {
+  it('is the tag of a tagged commit', () => {
+    const { git } = fakeGit({ describe: { ok: true, out: 'v3.0.3' }, revParse: HASH })
 
-const run = (cwd: string, env: NodeJS.ProcessEnv = GIT_ENV) =>
-  spawnSync(process.execPath, [SCRIPT], { cwd, env, encoding: 'utf8' })
-
-describe('build-version', () => {
-  it('prints the tag of a tagged commit', () => {
-    repo.commit({ 'a.txt': 'a' })
-    repo.git('tag', '-a', 'v3.0.3', '-m', 'Release 3.0.3')
-
-    const result = run(repo.work)
-
-    expect(result.status).toBe(0)
-    expect(result.stdout.trim()).toBe('v3.0.3')
+    expect(buildVersion(git)).toBe('v3.0.3')
   })
 
-  it('prints the short hash of an untagged commit', () => {
-    repo.commit({ 'a.txt': 'a' })
+  it('asks git for a tag on the checked-out commit only', () => {
+    const { git, calls } = fakeGit({ describe: { ok: true, out: 'v3.0.3' }, revParse: HASH })
 
-    const result = run(repo.work)
+    buildVersion(git)
 
-    expect(result.status).toBe(0)
-    expect(result.stdout.trim()).toBe(repo.git('rev-parse', '--short', 'HEAD'))
+    expect(calls[0]).toEqual(['describe', '--tags', '--exact-match', 'HEAD'])
   })
 
-  it('prints the short hash of a commit after a tagged one', () => {
-    repo.commit({ 'a.txt': 'a' })
-    repo.git('tag', '-a', 'v3.0.3', '-m', 'Release 3.0.3')
-    const head = repo.commit({ 'b.txt': 'b' })
+  it('is the short hash of an untagged commit', () => {
+    const { git, calls } = fakeGit({ describe: NO_TAG, revParse: HASH })
 
-    const result = run(repo.work)
-
-    expect(result.stdout.trim()).toBe(repo.git('rev-parse', '--short', head))
+    expect(buildVersion(git)).toBe('3f2a9c1')
+    expect(calls[1]).toEqual(['rev-parse', '--short', 'HEAD'])
   })
 
-  it('keeps the tag when the working copy has uncommitted changes', () => {
-    repo.commit({ 'public/config.json': '{"ndexBaseUrl": "a.example.org"}' })
-    repo.git('tag', '-a', 'v3.0.3', '-m', 'Release 3.0.3')
-    fs.writeFileSync(path.join(repo.work, 'public/config.json'), '{"ndexBaseUrl": "b.example.org"}')
+  it('is the short hash when git prints an empty tag', () => {
+    const { git } = fakeGit({ describe: { ok: true, out: '' }, revParse: HASH })
 
-    const result = run(repo.work)
-
-    expect(result.stdout.trim()).toBe('v3.0.3')
+    expect(buildVersion(git)).toBe('3f2a9c1')
   })
 
-  it('fails with a reason outside a git working copy', () => {
-    const plain = fs.mkdtempSync(path.join(root, 'plain-'))
+  it('fails with a reason when git reports neither, as outside a git clone', () => {
+    const { git } = fakeGit({ describe: NO_TAG, revParse: { ok: false, out: '' } })
 
-    // The ceiling stops git from finding a repository above the test's own root.
-    const result = run(plain, { ...GIT_ENV, GIT_CEILING_DIRECTORIES: root })
-
-    expect(result.status).toBe(1)
-    expect(result.stderr).toContain('build NDEx3 from a git working copy')
+    expect(() => buildVersion(git)).toThrow('build NDEx3 from a git clone')
   })
 })

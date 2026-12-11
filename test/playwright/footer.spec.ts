@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { buildVersion } from '../../scripts/build-version.js'
+import { buildVersion, runGit } from '../../scripts/lib/build-version.js'
 
 /**
  * The footer's legal link, checked in the built static export.
@@ -28,5 +28,5 @@ test('footer links the legal page on GitHub Pages, not home.ndexbio.org', async 
 test('footer shows the version of the commit it was built from', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page.locator('footer')).toContainText(`${buildVersion()} · Copyright`)
+  await expect(page.locator('footer')).toContainText(`${buildVersion(runGit)} · Copyright`)
 })

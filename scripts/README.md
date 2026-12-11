@@ -25,9 +25,23 @@ This approach ensures that if you need to change the base path, you only need to
 `node scripts/build-version.js` prints the version a build shows in its footer:
 the tag on the checked-out commit, or else its short hash. `npm run build` and
 `npm run dev` set `NEXT_PUBLIC_BUILD_VERSION` from it, and Next inlines that
-into the bundle. Uncommitted changes keep the version, because a
-deployer edits `public/config.json` before every build. Outside a git working
-copy it fails, and so does the build.
+into the bundle. Uncommitted changes keep the version, because a deployer edits
+`public/config.json` before every build. Outside a git clone it fails, and so
+does the build. The rules live in `lib/build-version.js`, which takes git as a
+parameter so its tests hand it a fake.
+
+## pack-dist.js
+
+`node scripts/pack-dist.js` packs `./out` as `<ndexBaseUrl>_webapp.tar.gz`, with
+`ndexBaseUrl` read from `public/config.json`. `make dist` runs it after the
+build. It fails when `ndexBaseUrl` is missing, empty or holds a `/`. The rules
+live in `lib/pack-dist.js`, which takes the config reader and tar as parameters
+so its tests hand it fakes.
+
+## lib/
+
+ES modules in plain JavaScript holding the rules the scripts above run, so the
+build runs them with Node alone. `jest.config.cjs` compiles them for tests.
 
 ## check-changelog.js
 
