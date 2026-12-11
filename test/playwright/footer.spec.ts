@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { buildVersion } from '../../scripts/build-version.js'
 
 /**
  * The footer's legal link, checked in the built static export.
@@ -18,4 +19,14 @@ test('footer links the legal page on GitHub Pages, not home.ndexbio.org', async 
     footer.getByRole('link', { name: 'License, Terms & Privacy Policy' }),
   ).toHaveAttribute('href', 'https://ndexbio.github.io/legal/')
   await expect(footer.locator('a[href*="home.ndexbio.org"]')).toHaveCount(0)
+})
+
+/**
+ * The build version, checked in the built static export. The spec runs in the
+ * working copy the export was built from, so git gives the same version.
+ */
+test('footer shows the version of the commit it was built from', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('footer')).toContainText(`${buildVersion()} · Copyright`)
 })

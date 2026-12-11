@@ -21,6 +21,7 @@
 
 # production
 /build
+/*_webapp.tar.gz
 
 # misc
 .DS_Store

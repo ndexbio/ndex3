@@ -186,17 +186,36 @@ Content is fetched from external JSON files defined in the `uiContent` configura
 
 ## Deployment
 
-### Static Export
+### Building a distro for a server
 
-Build and export the application for static hosting:
+`public/config.json` in your working copy shapes the build. The build copies its
+settings into `./out`, the expanded distro, so the config you build with is the
+config the server runs.
 
-```bash
-npm run build
-```
+1. Edit `public/config.json` to match the target server: its `ndexBaseUrl`,
+   `keycloakConfig`, `urlBaseName` and the rest.
+2. Run `make dist`. It runs `make build`, which installs the dependencies with
+   `npm ci` and builds the static export into `./out`. Then it packs `./out` as
+   `<ndexBaseUrl>_webapp.tar.gz`, with this command:
 
-The exported files will be in the `out/` directory.
+   ```bash
+   tar czf <ndexBaseUrl>_webapp.tar.gz -C out .
+   ```
 
-run `tar czf ndex3.tar.gz -s '/^out/ndex3/' out ` to create a single tarball that can be uncompressed on deployment server from the parent directory that should contain the entire 'ndex3' webapp distro.
+3. Copy the tarball to the server and unpack it into the directory the web
+   server serves the app from.
+
+`make build` alone gives `./out` without the tarball.
+
+The footer shows the version the build came from. A build of a tagged commit
+shows the tag, such as `v3.0.3`. Any other build shows the commit's short hash,
+such as `3f2a9c1`. Uncommitted changes, such as an edited `public/config.json`,
+keep that version.
+
+Each published GitHub Release carries a tarball built by
+`.github/workflows/release.yml`. It is built from the `public/config.json`
+committed at the tag, which points at `dev1.ndexbio.org`. For any other server,
+build from a working copy as above. See [`docs/releasing.md`](./docs/releasing.md).
 
 ### Apache Configuration
 

@@ -20,6 +20,15 @@ The script automatically runs before `build` and `export` commands to ensure the
 
 This approach ensures that if you need to change the base path, you only need to update it in one place: the `BASE_PATH` constant in `next.config.ts`.
 
+## build-version.js
+
+`node scripts/build-version.js` prints the version a build shows in its footer:
+the tag on the checked-out commit, or else its short hash. `npm run build` and
+`npm run dev` set `NEXT_PUBLIC_BUILD_VERSION` from it, and Next inlines that
+into the bundle. Uncommitted changes keep the version, because a
+deployer edits `public/config.json` before every build. Outside a git working
+copy it fails, and so does the build.
+
 ## check-changelog.js
 
 Keeps `CHANGELOG.md` usable as the release record; see

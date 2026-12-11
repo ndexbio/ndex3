@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The footer shows the version the build came from: the git tag of a tagged
+  commit, such as `v3.0.3`, or else the commit's short hash. It replaces the
+  `package.json` version, so a build between releases shows its own commit
+  ([#38](https://github.com/ndexbio/ndex3/issues/38)).
+- `make build` and `make dist`. `make dist` packs `./out` as
+  `<ndexBaseUrl>_webapp.tar.gz` for deployment, named from
+  `public/config.json`. Each published GitHub Release now carries that tarball.
+  See the Deployment section of [README.md](./README.md).
+
 ## [3.0.2] - 2026-11-28
 
 ### Added

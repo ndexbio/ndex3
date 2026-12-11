@@ -1,0 +1,37 @@
+name: Release
+
+# Builds the web app for a published GitHub Release and attaches the tarball to
+# it. scripts/publish-release.js creates the release; see docs/releasing.md.
+# The tarball is built from the public/config.json committed at the tag.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  asset:
+    name: Attach web app tarball
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          # Full history brings the tags, so the footer shows the release's tag.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build the distro
+        run: make dist
+
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" ./*_webapp.tar.gz --repo "$GITHUB_REPOSITORY"

@@ -9,6 +9,19 @@ jest.mock('@/lib/contexts/ConfigContext', () => ({
 const LEGAL_URL = 'https://ndexbio.github.io/legal/'
 
 describe('Footer', () => {
+  const savedVersion = process.env.NEXT_PUBLIC_BUILD_VERSION
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_BUILD_VERSION = savedVersion
+  })
+
+  it('shows the build version the build inlines', () => {
+    process.env.NEXT_PUBLIC_BUILD_VERSION = 'v9.9.9'
+
+    const { container } = render(<Footer />)
+
+    expect(container.querySelector('footer')).toHaveTextContent('v9.9.9 · Copyright')
+  })
+
   it('links the license, terms and privacy policy to the legal page on GitHub Pages', () => {
     render(<Footer />)
 
