@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "npm run generate-config && next build && node scripts/copy-static-html.js",
+    "dev": "NEXT_PUBLIC_BUILD_VERSION=$(node scripts/build-version.js) && export NEXT_PUBLIC_BUILD_VERSION && next dev",
+    "build": "npm run generate-config && NEXT_PUBLIC_BUILD_VERSION=$(node scripts/build-version.js) && export NEXT_PUBLIC_BUILD_VERSION && next build && node scripts/copy-static-html.js",
     "start": "next start",
     "lint": "next lint",
     "generate-config": "node scripts/generate-config.js",

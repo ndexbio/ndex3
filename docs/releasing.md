@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-11-24
+last-verified: 2026-12-11
 ---
 
 # Releasing
@@ -103,7 +103,13 @@ Semantic versioning, judged from the point of view of whoever deploys NDEx3:
    section with the tag and fails if it changed. Fix it by moving those entries
    back under `[Unreleased]`, and run the check locally before pushing the
    merge.
-8. Build and deploy from the tag.
+8. Build and deploy from the tag. Publishing the release starts
+   `.github/workflows/release.yml`, which runs `make dist` at the tag and
+   attaches `<ndexBaseUrl>_webapp.tar.gz` to the release. That tarball uses the
+   `public/config.json` committed at the tag. For another server, check out
+   the tag, edit `public/config.json` to match that server, and run
+   `make dist`; the README's Deployment section has the steps. The footer of
+   either build shows the tag.
 
 ## Hotfixes
 

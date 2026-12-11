@@ -5,12 +5,11 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { withBasePath } from '../lib/utils/path-utils'
 import { useBasePath } from '../lib/contexts/ConfigContext'
-import pkg from '../../package.json'
-
-const { version } = pkg
 
 export function Footer() {
   const basePath = useBasePath()
+  // Inlined at build time from what npm run build sets: the commit's tag, or else its short hash.
+  const buildVersion = process.env.NEXT_PUBLIC_BUILD_VERSION
   return (
     <footer className="w-full py-2 bg-muted">
       <div className="mx-auto max-w-7xl px-4 md:flex md:justify-between md:items-start text-sm">
@@ -29,7 +28,7 @@ export function Footer() {
             </Link>
           </p>
           <p className="mt-1 text-muted-foreground text-xs">
-            v{version} · Copyright © 2013–
+            {buildVersion} · Copyright © 2013–
             {new Date().getFullYear()}, The Regents of the University of
             California, The Cytoscape Consortium. All rights reserved.
           </p>
